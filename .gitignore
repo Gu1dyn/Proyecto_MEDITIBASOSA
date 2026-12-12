@@ -1,14 +1,29 @@
+# Flutter
 .dart_tool/
 .packages
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# IDE
 .idea/
 *.iml
 .vscode/
+
+# Android
 android/local.properties
 android/key.properties
 *.jks
+
+# Gradle
+.gradle/
+**/.gradle/
+**/build/
+
+# Archivos generados de Flutter
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+
+# Sistema operativo
 .DS_Store
 
 # Archivos temporales de Gradle
