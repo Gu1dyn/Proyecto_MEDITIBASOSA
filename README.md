@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/logo.png" alt="Logo de MEDITIBASOSA" width="160">
+  <img src="assets/images/logo1.png" alt="Logo de MEDITIBASOSA" width="160">
 </p>
 
 <h1 align="center">MEDITIBASOSA</h1>
