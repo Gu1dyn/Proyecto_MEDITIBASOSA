@@ -1,67 +1,88 @@
-# MEDITIBASOSA
+<p align="center">
+  <img src="assets/images/logo.png" alt="Logo de MEDITIBASOSA" width="160">
+</p>
 
-Aplicación móvil (Android) para la **administración y recordatorio de medicamentos** de adultos mayores de Tibasosa, Boyacá.
-Proyecto académico — Corporación Universitaria Iberoamericana, Ingeniería de Software.
+<h1 align="center">MEDITIBASOSA</h1>
 
-## 1. Qué Incluye el Código
+<p align="center">
+  Aplicación móvil para <b>administrar y recordar los medicamentos</b> de adultos mayores de Tibasosa, Boyacá.
+</p>
 
-| Componente | Archivos | Estado |
+> Proyecto académico de Ingeniería de Software · Corporación Universitaria Iberoamericana.
+> Prototipo funcional para Android, desarrollado en **Dart** con **Flutter**.
+
+---
+
+## 1. ¿Qué es MEDITIBASOSA?
+
+Muchos adultos mayores de las zonas rurales toman varios medicamentos al día y deben recordar qué tomar, cuánto y a qué hora. MEDITIBASOSA les ayuda a **registrar sus medicamentos, programar horarios, recibir recordatorios y llevar un historial de lo que tomaron**, con una interfaz sencilla, de letra grande y botones amplios.
+
+Todo funciona **en el propio celular**: los datos se guardan localmente y los recordatorios no dependen de internet ni de servidores externos.
+
+## 2. Funcionalidades
+
+| Pantalla | Qué permite hacer | Archivo |
 |---|---|---|
-| Arranque, tema, idioma español, navegación | `lib/main.dart`, `core/app_theme.dart`, `features/home/main_shell.dart` | ✅ Listo |
-| Constantes, formatos y observador de cambios | `core/constants.dart` | ✅ Listo |
-| Seguridad (hash de claves y PIN) | `core/seguridad.dart` | ✅ Listo |
-| Base de datos SQLite (6 tablas) + datos de ejemplo | `data/database.dart` | ✅ Listo |
-| Modelos: Usuario, AdultoMayor, Medicamento, Tratamiento, Recordatorio, Historial | `data/models/` | ✅ Listo |
-| Repositorios con CRUD y consultas (herencia de `Repositorio<T>`) | `data/repositories/` | ✅ Listo |
-| Servicio de sesión | `services/auth_service.dart` | ✅ Listo |
-| Servicio de PIN de 4 dígitos | `services/pin_service.dart`, `features/auth/pin_dialog.dart` | ✅ Listo |
-| Notificaciones locales programadas (semanales y "recordar en 10 min") | `services/notification_service.dart` | ✅ Listo (falta probar en celular) |
-| Pantalla 00 · Inicio de sesión | `features/auth/login_screen.dart` | ✅ Listo (sirve de ejemplo) |
-| Pruebas unitarias de modelos | `test/modelos_test.dart` | ✅ Listo |
-| Pantallas 01 a 07 | `lib/features/*` | 🔧 **Pendientes** (ver sección 3) |
+| **00 · Inicio de sesión** | Entrar con usuario y contraseña; botón de ayuda | `features/auth/login_screen.dart` |
+| **01 · Inicio** | Saludo según la hora, progreso del día, próxima toma con el botón «Ya lo tomé» y lista «Más tarde» | `features/home/home_screen.dart` |
+| **02 · Mis medicamentos** | Ver la lista, abrir el detalle de cada medicamento, cambiar su horario o eliminarlo (pide PIN) | `features/medications/medications_screen.dart` |
+| **03 · Agregar medicamento** | Formulario con validación: nombre, concentración, presentación, cantidad por toma, vía y notas (paso 1 de 2) | `features/medications/add_medication_screen.dart` |
+| **04 · Horario de toma** | Elegir los días, la hora y si suena la alarma (paso 2 de 2, o edición de un horario existente) | `features/schedules/schedule_config_screen.dart` |
+| **05 · Recordatorio** | «Ya lo tomé», «Recordarme en 10 minutos» o «No lo tomé»; se abre al tocar la notificación | `features/reminder/reminder_screen.dart` |
+| **06 · Horarios** | Horarios agrupados por días, con «Cambiar horario» y «Añadir horario» | `features/schedules/schedules_screen.dart` |
+| **07 · Historial de tomas** | Consulta por semana o por mes, con flechas para cambiar de período y el estado de cada toma | `features/history/history_screen.dart` |
 
-## 2. Cómo está Integrado (Arquitectura)
+**Otras funciones**
+- **PIN de seguridad de 4 dígitos** para acciones delicadas (eliminar un medicamento o cambiar un horario).
+- **Notificaciones locales** semanales con sonido y vibración, y posposición de 10 minutos.
+- **Estados de una toma:** tomada, no tomada, pospuesta o sin registro.
+- Contraseña y PIN guardados como **hash**, nunca en texto plano.
 
-```
-Pantalla (features) ──▶ Repositorio (data/repositories) ──▶ SQLite (data/database.dart)
-        │                                                          
-        ├──▶ Servicios: AuthService · PinService · NotificationService
-        └──▶ Observador: refrescoGlobal  (todas las pantallas se recargan al cambiar los datos)
-```
+## 3. Tecnologías
+
+| Componente | Tecnología |
+|---|---|
+| Lenguaje y marco de trabajo | Dart · Flutter (Material 3) |
+| Base de datos local | SQLite (`sqflite`) |
+| Recordatorios | `flutter_local_notifications` y `timezone` |
+| Seguridad | `crypto` (hash SHA-256) |
+| Fechas y textos en español | `intl` y `flutter_localizations` |
+| Ícono de la app | `flutter_launcher_icons` |
+
+## 4. Arquitectura
+
+El código está organizado en capas. Las pantallas solo hablan con los repositorios y los servicios; **no escriben consultas SQL**.
 
 ```
 lib/
-├── main.dart                  # arranque: BD, notificaciones, idioma, rutas
-├── core/                      # tema, constantes, formatos, seguridad, widget "pantalla pendiente"
+├── main.dart                   # arranque: base de datos, notificaciones, idioma y rutas
+├── core/                       # tema, constantes, formatos y seguridad
 ├── data/
-│   ├── database.dart          # esquema SQLite + datos demo
-│   ├── models/                # entidades (encapsulamiento)
-│   └── repositories/          # Repositorio<T> abstracto + 6 hijos (herencia, polimorfismo)
-├── services/                  # sesión, PIN y notificaciones
-└── features/                  # UNA carpeta por módulo → aquí trabaja el equipo
-    ├── auth/        login_screen ✅ · pin_dialog ✅
-    ├── home/        main_shell ✅ · home_screen 🔧
-    ├── medications/ medications_screen 🔧 · add_medication_screen 🔧
-    ├── schedules/   schedules_screen 🔧 · schedule_config_screen 🔧
-    ├── reminder/    reminder_screen 🔧
-    └── history/     history_screen 🔧
+│   ├── database.dart           # esquema SQLite (6 tablas) y datos de demostración
+│   ├── models/                 # Usuario, AdultoMayor, Medicamento, Tratamiento, Recordatorio, Historial
+│   └── repositories/           # Repositorio<T> abstracto y un repositorio por entidad
+├── services/                   # auth_service, pin_service, notification_service
+└── features/                   # una carpeta por módulo (auth, home, medications, schedules, reminder, history)
 ```
 
-**Flujo de Navegación ya Conectado**
+**Flujo de navegación**
+
 ```mermaid
 flowchart LR
-  L[00 Login] --> S[MainShell]
+  L[00 Inicio de sesión] --> S[Barra inferior]
   S --> H[01 Inicio]
-  S --> M[02 Medicamentos]
+  S --> M[02 Mis medicamentos]
   S --> HO[06 Horarios]
   S --> HI[07 Historial]
-  M --> A[03 Agregar] --> C[04 Configurar horario]
+  M --> A[03 Agregar medicamento] --> C[04 Horario de toma]
+  M --> C
   HO --> C
   H --> R[05 Recordatorio]
   N((Notificación)) --> R
 ```
 
-**Modelo de Datos (SQLite, 6 Tablas)**
+**Base de datos local (6 tablas)**
+
 ```mermaid
 erDiagram
   USUARIO ||--o{ ADULTO_MAYOR : registra
@@ -71,32 +92,49 @@ erDiagram
   RECORDATORIO ||--o{ HISTORIAL : registra
 ```
 
-## 3. Lo que Falta por Desarrollar
+| Tabla | Contenido |
+|---|---|
+| `usuario` | Datos de acceso (clave y PIN como hash) |
+| `adulto_mayor` | Persona que toma los medicamentos |
+| `medicamento` | Nombre, concentración, presentación y vía de administración |
+| `tratamiento` | Relaciona a la persona con el medicamento: cantidad por toma, fecha de inicio y notas |
+| `recordatorio` | Hora y días de cada toma, y si suena la alarma |
+| `historial` | Lo que ocurrió con cada toma programada |
 
-Cada archivo pendiente trae en su comentario superior **qué debe mostrar y el código exacto para conectarse a los datos**. No hay que tocar la base de datos para construir la interfaz.
+## 5. Programación orientada a objetos
 
-| # | Pantalla | Archivo | Historia | Qué debe hacer | 
-|---|---|---|---|---|
-| 01 | Inicio | `features/home/home_screen.dart` | HU-02 | Saludo, progreso del día, próxima toma con "Ya lo tomé", lista "Más tarde" | 
-| 02 | Mis medicamentos | `features/medications/medications_screen.dart` | HU-03 | Listar medicamentos, cambiar horario y eliminar (con PIN) | 
-| 03 | Agregar medicamento | `features/medications/add_medication_screen.dart` | HU-03 | Formulario con validación (paso 1 de 2) |
-| 04 | Horario de toma | `features/schedules/schedule_config_screen.dart` | HU-04 | Días, horas, recordatorio, fecha de inicio; guardar o editar |
-| 05 | Recordatorio | `features/reminder/reminder_screen.dart` | HU-05 | "Ya lo tomé", "Recordar en 10 min", "No lo tomé" | 
-| 06 | Horarios | `features/schedules/schedules_screen.dart` | HU-04 | Horarios agrupados por día, "Cambiar horario", "Añadir horario" | 
-| 07 | Historial | `features/history/history_screen.dart` | HU-06 | Semana/mes, agrupado por día, con el estado de cada toma |
+| Concepto | Dónde se aplica |
+|---|---|
+| **Clases y objetos** | Los modelos de `data/models/` representan las entidades del problema |
+| **Encapsulamiento** | Atributos `final`, conversión `toMap`/`fromMap` dentro de cada modelo, estado de pantalla privado |
+| **Abstracción** | `Repositorio<T>` define guardar, listar, actualizar y eliminar sin conocer la tabla |
+| **Herencia** | Seis repositorios extienden `Repositorio<T>`; las pantallas extienden clases de Flutter |
+| **Polimorfismo** | Cada repositorio sobrescribe `tabla`, `columnaId`, `aMapa` y `desdeMapa` |
+| **Patrones de diseño** | Singleton (`AppDatabase`, `AuthService`, `NotificationService`) y Observador (`refrescoGlobal`) |
 
-**Otras Tareas Pendientes**
-- Primera compilación y prueba en celular o emulador (el código base aún no se ha ejecutado).
-- Configurar permisos y receptores de notificaciones en Android → `docs/03_manual_tecnico/configuracion_android.md`.
-- Agregar el logo en `assets/images/logo.png`.
-- Decidir si habrá pantalla para **crear usuarios** (el diseño de Figma no la incluye; hoy solo existe el usuario de ejemplo).
-- Probar el flujo completo con los casos de `docs/03_manual_tecnico/casos_de_prueba.md`.
-- Pruebas automáticas de repositorios y servicios.
-- Manual técnico en PDF → `tools/generar_manual_pdf.sh` (necesita pandoc y xelatex).
-- Subir a `docs/` los PDF de las actividades 2 y 4.
+## 6. Cómo ejecutarlo
 
-## 4. Usuario de Demostración
-La primera vez que se abre la app se crean datos de ejemplo (se apagan en `lib/core/constants.dart` con `sembrarDatosDemo = false`):
+### Requisitos
+- [Flutter](https://docs.flutter.dev/get-started/install) **3.44 o superior** (el proyecto se desarrolló con Flutter 3.50.3 y Dart 3.14.3).
+- Android Studio con el SDK de Android, o Visual Studio Code con las extensiones de Flutter y Dart.
+- Un emulador Android o un celular con la depuración USB activada.
+
+Comprueba tu instalación con `flutter doctor`. La sección **Android toolchain** debe aparecer con ✓. El error de *Visual Studio* se puede ignorar: la app es solo para Android.
+
+### Pasos
+```bash
+git clone https://github.com/<usuario>/Proyecto_MEDITIBASOSA.git
+cd Proyecto_MEDITIBASOSA
+flutter pub get
+flutter devices      # debe aparecer tu emulador o celular Android
+flutter run
+```
+La primera compilación puede tardar varios minutos.
+
+> Ejecuta la app **en Android**. En Windows, Chrome o Edge no funcionan la base de datos local ni las notificaciones.
+
+### Usuario de demostración
+La primera vez que se abre, la app crea datos de ejemplo (se desactivan con `sembrarDatosDemo = false` en `lib/core/constants.dart`):
 
 | Dato | Valor |
 |---|---|
@@ -104,26 +142,19 @@ La primera vez que se abre la app se crean datos de ejemplo (se apagan en `lib/c
 | Contraseña | `maria123` |
 | PIN | `1234` |
 
-Incluye 3 medicamentos (Losartán, Metformina, Atorvastatina) con horarios y el historial de ayer.
+Incluye tres medicamentos (Losartán, Metformina y Atorvastatina) con sus horarios y el historial de ayer. Si cambias el esquema de datos o quieres empezar de cero, desinstala la app del dispositivo para que se vuelvan a crear.
 
-## 5. Cómo Ejecutar
-```bash
-flutter create . --platforms=android   # solo la primera vez (genera la carpeta android/)
-flutter pub get
-flutter test
-flutter run
-```
+### Permisos de notificaciones en Android
+Para que los recordatorios suenen, el archivo `android/app/src/main/AndroidManifest.xml` debe incluir estos permisos antes de `<application>`:
 
-### Configuración de Android (necesaria para las notificaciones)
-Después de `flutter create`, editar estos archivos:
-
-**`android/app/src/main/AndroidManifest.xml`** — dentro de `<manifest>`, antes de `<application>`:
 ```xml
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.VIBRATE"/>
 ```
-y dentro de `<application>`:
+
+y estos receptores dentro de `<application>`:
+
 ```xml
 <receiver android:exported="false"
     android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
@@ -138,30 +169,39 @@ y dentro de `<application>`:
 </receiver>
 ```
 
-**`android/app/build.gradle`** (o `build.gradle.kts`):
-```gradle
-android {
-    compileOptions {
-        coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-}
-dependencies {
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
-}
+La compatibilidad con las librerías de Java (*desugaring*) ya está configurada en `android/app/build.gradle.kts`.
+
+## 7. Pruebas
+
+```bash
+flutter test
 ```
-`minSdkVersion` debe ser 21 o mayor.
 
-## 6. Tener en Cuenta
-1. **Una rama por pantalla:** `feature/home`, `feature/medicamentos`, `feature/horarios`, `feature/historial`, `feature/recordatorio`. Se integra a `main` con *pull request* (hay plantilla en `.github/`).
-2. **Solo se edita el archivo de la pantalla asignada.** Si hace falta cambiar `data/`, `services/` o `core/`, avisar al grupo antes.
-3. **Siempre usar los repositorios**; no escribir SQL dentro de las pantallas.
-4. **Después de guardar o cambiar datos:** llamar `notificarCambioDatos()`; si se cambian horarios o medicamentos, también `NotificationService.instance.reprogramarTodo()`.
-5. **Acciones delicadas** (eliminar un medicamento o cambiar un horario) piden el PIN con `pedirPin(context)`.
-6. **Accesibilidad para adultos mayores:** letra grande (mínimo 16), botones de al menos 48 px de alto, buen contraste y mensajes claros en español.
-7. **Mensajes de commit:** `feat: pantalla de inicio`, `fix: validación del formulario`, `docs: README`.
-8. Reemplazar `PantallaPendiente` por la pantalla real; quitar el emoji 🔧 del comentario y marcar la fila en la tabla de este README.
+| Archivo | Qué comprueba |
+|---|---|
+| `test/modelos_test.dart` | Hash de claves, días y horas de un recordatorio, conversión de modelos y estados de una toma |
+| `test/add_medication_test.dart` | Validación de campos obligatorios y paso al horario |
+| `test/medications_test.dart` | Resúmenes de horas y frecuencia, y la pantalla «Mis medicamentos» |
 
-## 7. Alcance del Proyecto Piloto
-Solo Android · datos locales (SQLite) · sin notificaciones a terceros · interfaz accesible · Ley 1581 de 2012 (protección de datos personales).
+## 8. Limitaciones conocidas y trabajo futuro
+
+- **Cifrado:** la contraseña y el PIN se guardan como hash, pero la base de datos SQLite todavía **no está cifrada**.
+- **Puntualidad de las alarmas:** se usan alarmas no exactas, por lo que Android puede retrasarlas unos minutos para ahorrar batería. Las alarmas exactas requieren un permiso adicional.
+- **Usuarios:** la versión actual funciona con el usuario de demostración; no incluye registro de cuentas ni recuperación de contraseña.
+- **Respaldo:** no hay copia de seguridad ni sincronización con otros dispositivos.
+- **Plataforma:** solo Android; iOS queda fuera del alcance del piloto.
+- **Mejoras posibles:** cifrado de la base de datos, alarmas exactas, registro de usuarios, copia de respaldo local y pruebas de integración en dispositivos reales.
+
+## 9. Alcance del piloto
+
+Solo Android · datos locales (SQLite) · sin notificaciones a terceros · interfaz accesible para adultos mayores · tratamiento de datos conforme a la **Ley 1581 de 2012** (protección de datos personales).
+
+## 10. Equipo
+
+- Ingrith Ducuara Castro
+- Johan David Guillen Becerra
+- Andrea Julieth Silva Silva
+- Johan Steven Córdoba Mauna
+
+Proyecto de Software · Ingeniería de Software · Corporación Universitaria Iberoamericana.
+Uso exclusivamente académico.
