@@ -10,7 +10,7 @@ android/local.properties
 android/key.properties
 *.jks
 .DS_Store
-
+.kiro
 # Archivos temporales de Gradle
 .gradle/
 **/.gradle/
