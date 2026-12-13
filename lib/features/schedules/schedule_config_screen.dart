@@ -1,23 +1,40 @@
 // features/schedules/schedule_config_screen.dart
 // HU-04 · Pantalla 04 · Configurar/editar horario de toma
 import 'package:flutter/material.dart';
+import '../../data/models/medicamento.dart';
 import '../../data/models/recordatorio.dart';
+import '../../data/models/tratamiento.dart';
 import '../../data/repositories/recordatorio_repository.dart';
+import '../../data/repositories/tratamiento_repository.dart';
 import '../../services/notification_service.dart';
+import '../../core/app_theme.dart';
 import '../../core/constants.dart';
 
 class ScheduleConfigScreen extends StatefulWidget {
   /// null = crear horario nuevo. Con datos = editar uno existente.
   final Recordatorio? recordatorio;
 
-  /// Obligatorio en modo crear (viene del flujo "Agregar medicamento").
+  /// Obligatorio en modo editar/añadir sobre un tratamiento ya guardado.
   final int? idTratamiento;
+
+  /// Datos temporales del paso 1 cuando se crea un medicamento nuevo.
+  final Medicamento? medicamento;
+  final Tratamiento? tratamiento;
 
   const ScheduleConfigScreen({
     super.key,
     this.recordatorio,
     this.idTratamiento,
-  });
+  })  : medicamento = null,
+        tratamiento = null;
+
+  /// Flujo paso 2 de 2 al agregar un medicamento nuevo.
+  const ScheduleConfigScreen.nuevo({
+    super.key,
+    required Medicamento this.medicamento,
+    required Tratamiento this.tratamiento,
+  })  : recordatorio = null,
+        idTratamiento = null;
 
   @override
   State<ScheduleConfigScreen> createState() => _ScheduleConfigScreenState();
@@ -30,6 +47,10 @@ class _ScheduleConfigScreenState extends State<ScheduleConfigScreen> {
   final Set<int> _diasSeleccionados = {};
   TimeOfDay _hora = const TimeOfDay(hour: 8, minute: 0);
   bool _notificar = true;
+  bool _guardando = false;
+
+  bool get _esMedicamentoNuevo =>
+      widget.medicamento != null && widget.tratamiento != null;
 
   static const List<int> _diasOrden = [1, 2, 3, 4, 5, 6, 7];
   static const Map<int, String> _diaLargo = {
@@ -58,7 +79,7 @@ class _ScheduleConfigScreenState extends State<ScheduleConfigScreen> {
       '${_hora.minute.toString().padLeft(2, '0')}';
 
   Future<void> _guardar() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_guardando || !_formKey.currentState!.validate()) return;
 
     if (_diasSeleccionados.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -69,52 +90,74 @@ class _ScheduleConfigScreenState extends State<ScheduleConfigScreen> {
 
     final diasStr = (_diasSeleccionados.toList()..sort()).join(',');
 
-    final idTrat = widget.recordatorio?.idTratamiento ?? widget.idTratamiento;
-    if (idTrat == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Error: falta el medicamento al que pertenece el horario'),
-        ),
-      );
-      return;
-    }
-
-    final actuales = await _recRepo.porTratamiento(idTrat);
-
-    final List<Recordatorio> nuevos;
-    if (widget.recordatorio == null) {
-      nuevos = [
-        ...actuales,
-        Recordatorio(
-          idTratamiento: idTrat,
+    setState(() => _guardando = true);
+    try {
+      if (_esMedicamentoNuevo) {
+        final nuevoHorario = Recordatorio(
+          idTratamiento: 0,
           hora: _horaStr,
           dias: diasStr,
           activo: true,
           notificar: _notificar,
-        ),
-      ];
-    } else {
-      nuevos = actuales.map((r) {
-        if (r.id == widget.recordatorio!.id) {
-          return Recordatorio(
-            id: r.id,
-            idTratamiento: idTrat,
-            hora: _horaStr,
-            dias: diasStr,
-            activo: true,
-            notificar: _notificar,
-          );
+        );
+        await TratamientoRepository().crearCompleto(
+          widget.medicamento!,
+          widget.tratamiento!,
+          [nuevoHorario],
+        );
+      } else {
+        final idTrat = widget.recordatorio?.idTratamiento ?? widget.idTratamiento;
+        if (idTrat == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Error: falta el medicamento al que pertenece el horario'),
+              ),
+            );
+          }
+          return;
         }
-        return r;
-      }).toList();
+
+        final actuales = await _recRepo.porTratamiento(idTrat);
+
+        final List<Recordatorio> nuevos;
+        if (widget.recordatorio == null) {
+          nuevos = [
+            ...actuales,
+            Recordatorio(
+              idTratamiento: idTrat,
+              hora: _horaStr,
+              dias: diasStr,
+              activo: true,
+              notificar: _notificar,
+            ),
+          ];
+        } else {
+          nuevos = actuales.map((r) {
+            if (r.id == widget.recordatorio!.id) {
+              return Recordatorio(
+                id: r.id,
+                idTratamiento: idTrat,
+                hora: _horaStr,
+                dias: diasStr,
+                activo: true,
+                notificar: _notificar,
+              );
+            }
+            return r;
+          }).toList();
+        }
+
+        await _recRepo.reemplazar(idTrat, nuevos);
+      }
+
+      await NotificationService.instance.reprogramarTodo();
+      notificarCambioDatos();
+
+      if (mounted) Navigator.pop(context, true);
+    } finally {
+      if (mounted) setState(() => _guardando = false);
     }
-
-    await _recRepo.reemplazar(idTrat, nuevos);
-
-    await NotificationService.instance.reprogramarTodo();
-    notificarCambioDatos();
-
-    if (mounted) Navigator.pop(context, true);
   }
 
   @override
@@ -130,6 +173,38 @@ class _ScheduleConfigScreenState extends State<ScheduleConfigScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (_esMedicamentoNuevo) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: AppTheme.tarjeta(color: AppColors.greenLight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Paso 2 de 2 · Define el horario',
+                      style: TextStyle(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.medicamento!.nombreCompleto,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      widget.tratamiento!.cantidadPorToma,
+                      style: const TextStyle(color: AppColors.muted, fontSize: 16),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
             const Text(
               'Días de la semana',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -207,8 +282,14 @@ class _ScheduleConfigScreenState extends State<ScheduleConfigScreen> {
             const SizedBox(height: 32),
 
             ElevatedButton.icon(
-              onPressed: _guardar,
-              icon: const Icon(Icons.save, size: 28),
+              onPressed: _guardando ? null : _guardar,
+              icon: _guardando
+                  ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save, size: 28),
               label: Text(
                 esEdicion ? 'Guardar cambios' : 'Guardar horario',
                 style: const TextStyle(fontSize: 20),
