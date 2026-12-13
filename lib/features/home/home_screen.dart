@@ -82,11 +82,26 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
+            Image.asset(
+              'assets/images/logo.png',
+              height: 64,
+              width: 64,
+              errorBuilder: (_, __, ___) => Container(
+                height: 64,
+                width: 64,
+                decoration: const BoxDecoration(
+                    color: AppColors.greenLight, shape: BoxShape.circle),
+                child: const Icon(Icons.medication_rounded,
+                    size: 32, color: AppColors.green),
+              ),
+            ),
+            const SizedBox(width: 12),
             const Expanded(
               child: Text(AppConstants.nombreApp,
                   style: TextStyle(
                       color: AppColors.green,
                       fontWeight: FontWeight.bold,
+                      fontSize: 18,
                       letterSpacing: 1)),
             ),
             PopupMenuButton<String>(
@@ -98,6 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 12),
         Text('${Formato.saludo(ahora)}, $nombre',
             style: Theme.of(context).textTheme.titleLarge),
         Text(Formato.fechaLarga(ahora), style: const TextStyle(color: AppColors.muted)),
